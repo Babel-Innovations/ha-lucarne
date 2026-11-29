@@ -274,8 +274,8 @@ async def test_rotating_reset_logs_reset_action(
     assert len(completed_events) == 0
 
     # The completion_log row is attributed to "alice" (prev owner), not "bob" (next owner).
-    # This verifies the _RESET_ROTATING_PREV_KEY stash mechanism prevents the race where
-    # the async listener reads metadata after current_owner has already been advanced.
+    # The listener captures the owner when it observes the flip, before the reset
+    # advances current_owner, so its queued handler never sees the new owner.
     con = sqlite3.connect(store._db_path)
     rows = con.execute(
         "SELECT member_slug, action FROM completion_log WHERE item_uid = ?",

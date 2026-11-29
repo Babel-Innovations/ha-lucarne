@@ -7,6 +7,7 @@ import { iconTimeMorning, iconTimeAfternoon, iconTimeNight } from '../shared/ico
 import './member-avatar.js';
 import './task-row.js';
 import './streak-display.js';
+import './reward-balance-pill.js';
 import './celebration-overlay.js';
 
 // Display order for the time-of-day bucket sections (routines + one-off
@@ -182,11 +183,35 @@ export class LucarneMemberColumn extends LitElement {
       opacity: 0.8;
       cursor: pointer;
     }
+    /* Stats bar: streak and points as equal halves of one capsule tinted with
+       the member's colour. Fixed height so the bars line up across columns
+       whether or not a column has the points half. */
     .streak-area {
-      padding-top: 12px;
-      border-top: 1px solid rgba(0, 0, 0, 0.07);
-      margin-top: 8px;
       flex: 0 0 auto;
+      display: flex;
+      align-items: stretch;
+      min-height: 64px;
+      margin-top: 8px;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      isolation: isolate;
+    }
+    /* A pseudo-element tint rather than color-mix(): the iPadOS 15 floor lacks it. */
+    .streak-area::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--member-color, #9e9e9e);
+      opacity: 0.12;
+    }
+    .streak-area > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .streak-area > * + * {
+      border-left: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
     }
   `;
 
@@ -199,6 +224,13 @@ export class LucarneMemberColumn extends LitElement {
   @property({ type: Boolean, attribute: 'show-routines' }) showRoutines = true;
   @property({ type: Boolean, attribute: 'show-tasks' }) showTasks = true;
   @property({ type: Boolean, attribute: 'show-streak' }) showStreak = true;
+  /** Points balance; null hides the pill (rewards unavailable, or the household column). */
+  @property({ attribute: false }) balance: number | null = null;
+  @property({ type: Boolean }) affordable = false;
+  @property({ type: Boolean, attribute: 'has-active-rewards' }) hasActiveRewards = false;
+  /** Keeps a 0-point pill open so a pending claim on an archived reward stays cancellable. */
+  @property({ type: Boolean, attribute: 'has-pending-claim' }) hasPendingClaim = false;
+  @property({ type: Boolean, attribute: 'show-rewards' }) showRewards = false;
   @property({ type: Boolean, attribute: 'hide-name' }) hideName = false;
   /** Time-of-day bucket to auto-scroll the list to ('morning' | 'afternoon' |
    *  'night'); empty disables auto-scroll. The card recomputes this from the
@@ -399,12 +431,29 @@ export class LucarneMemberColumn extends LitElement {
           ${this._renderNotToday()}
         </div>
 
+        ${this._renderBottom()}
+      </div>
+    `;
+  }
+
+  private _renderBottom() {
+    const showPill =
+      this.showRewards &&
+      this.balance !== null &&
+      (this.balance !== 0 || this.hasActiveRewards || this.hasPendingClaim);
+    if (!this.showStreak && !showPill) return '';
+    return html`
+      <div class="streak-area">
         ${this.showStreak
-          ? html`
-              <div class="streak-area">
-                <lucarne-streak-display .streak=${this.streak}></lucarne-streak-display>
-              </div>
-            `
+          ? html`<lucarne-streak-display .streak=${this.streak}></lucarne-streak-display>`
+          : ''}
+        ${showPill
+          ? html`<lucarne-reward-balance-pill
+              .balance=${this.balance as number}
+              .affordable=${this.affordable}
+              member-name=${this.member.name}
+              member-slug=${this.member.slug}
+            ></lucarne-reward-balance-pill>`
           : ''}
       </div>
     `;

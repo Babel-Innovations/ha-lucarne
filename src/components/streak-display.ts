@@ -1,40 +1,55 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
+/** One stat segment: flame + day count over a caption. An unlit (zero) streak
+ *  greys the flame out so the state reads at a distance without the caption. */
 @customElement('lucarne-streak-display')
 export class LucarneStreakDisplay extends LitElement {
   static styles = css`
     :host {
-      display: block;
-      text-align: center;
-      padding: 8px 4px;
-      font-family: var(--primary-font-family, sans-serif);
-    }
-    .streak-row {
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 2px;
+      padding: 8px 6px;
+      font-family: var(--primary-font-family, sans-serif);
+      text-align: center;
+    }
+    .value {
+      display: flex;
+      align-items: center;
       gap: 4px;
-    }
-    .flame {
-      font-size: clamp(1.1rem, 1.8vw, 1.5rem);
       line-height: 1;
-      transition: font-size 0.2s;
     }
-    .flame.milestone-1 { font-size: clamp(1.2rem, 2vw, 1.6rem); }
-    .flame.milestone-2 { font-size: clamp(1.3rem, 2.2vw, 1.75rem); }
-    .flame.milestone-3 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
-    .flame.milestone-4 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
-    .flame.milestone-5 { font-size: clamp(1.6rem, 2.8vw, 2.2rem); }
+    /* Grows with the streak but stays inside the 1.75rem box the points
+       segment uses too, so both halves keep one baseline. */
+    .flame {
+      font-size: 1.35rem;
+      line-height: 1;
+      display: inline-block;
+      transform-origin: 50% 85%;
+    }
+    .flame.milestone-2 { transform: scale(1.1); }
+    .flame.milestone-3 { transform: scale(1.2); }
+    .flame.milestone-4 { transform: scale(1.3); }
+    .flame.milestone-5 { transform: scale(1.4); }
+    .flame.unlit {
+      filter: grayscale(1);
+      opacity: 0.45;
+    }
     .count {
-      font-size: clamp(1rem, 1.5vw, 1.25rem);
-      font-weight: 700;
+      font-size: 1.5rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
       color: var(--primary-text-color, #212121);
     }
-    .label {
-      font-size: clamp(0.7rem, 0.9vw, 0.8rem);
+    .count.unlit {
       color: var(--secondary-text-color, #727272);
-      margin-top: 2px;
+    }
+    .label {
+      font-size: 0.72rem;
+      color: var(--secondary-text-color, #727272);
     }
   `;
 
@@ -46,16 +61,17 @@ export class LucarneStreakDisplay extends LitElement {
     if (s >= 7) return 'milestone-3';
     if (s >= 3) return 'milestone-2';
     if (s >= 1) return 'milestone-1';
-    return '';
+    return 'unlit';
   }
 
   render() {
     const s = isNaN(this.streak) ? 0 : this.streak;
-    const label = s > 0 ? 'day streak' : 'start a streak today';
+    const label = s === 0 ? 'start today' : 'day streak';
+    const unlit = s === 0 ? 'unlit' : '';
     return html`
-      <div class="streak-row">
-        <span class="flame ${this._milestoneClass(s)}">🔥</span>
-        <span class="count">${s}</span>
+      <div class="value">
+        <span class="flame ${this._milestoneClass(s)}" aria-hidden="true">🔥</span>
+        <span class="count ${unlit}">${s}</span>
       </div>
       <div class="label">${label}</div>
     `;

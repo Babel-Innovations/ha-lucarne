@@ -213,11 +213,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Step 3: Register all lucarne_family.* services.
     from .avatar_service import async_setup_avatar_service
     from .member_service import async_setup_member_service
+    from .rewards import async_setup_rewards_services
     from .task_service import async_setup_services
 
     await async_setup_services(hass, entry.entry_id)
     await async_setup_avatar_service(hass, entry.entry_id)
     await async_setup_member_service(hass, entry.entry_id)
+    await async_setup_rewards_services(hass, entry.entry_id)
 
     # Step 4: Register WebSocket command (once per HA process, guarded).
     from .websocket_api import async_register_websocket_commands
@@ -256,10 +258,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if unsub_automations is not None:
             unsub_automations()
 
-        # Unsubscribe completion listener.
+        # Unsubscribe completion listener, and let its queued handlers finish
+        # before the store they write to closes.
         unsub_listener = entry_data.get("unsub_listener")
         if unsub_listener is not None:
             unsub_listener()
+            await unsub_listener.async_drain()
 
         await entry_data["store"].async_close()
 
@@ -270,11 +274,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not remaining_entries:
         from .avatar_service import async_unload_avatar_service
         from .member_service import async_unload_member_service
+        from .rewards import async_unload_rewards_services
         from .task_service import async_unload_services
 
         await async_unload_services(hass)
         await async_unload_avatar_service(hass)
         await async_unload_member_service(hass)
+        await async_unload_rewards_services(hass)
 
     return True
 
@@ -290,7 +296,8 @@ async def async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None
     if old_unsub is not None:
         old_unsub()
 
-    # Restart completion listener so newly-added members are tracked.
+    # Restart completion listener so newly-added members are tracked. The new one
+    # starts in the same tick and queues behind the old one's handlers (#166).
     old_listener = entry_data.pop("unsub_listener", None)
     if old_listener is not None:
         old_listener()
@@ -301,7 +308,7 @@ async def async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None
     store: LucarneFamilyStore = entry_data["store"]
     managed_entity_ids = set(managed_todo_entity_ids(store))
     entry_data["unsub_listener"] = async_start_completion_listener(
-        hass, store, managed_entity_ids, entry_id=entry.entry_id
+        hass, store, managed_entity_ids, entry_id=entry.entry_id, predecessor=old_listener
     )
 
     new_unsub = await async_write_managed_automations(hass, entry)
