@@ -283,7 +283,35 @@ The config entry `data` dict has this shape (Phase 2):
 | Members | `config_entry.data["members"]` | Bounded (~5), visible in HA backups, easily debuggable via `.storage/core.config_entries` |
 | Task metadata | SQLite (`lucarne_family_<entry_id>.db`, table `task_metadata`) | Unbounded — could be thousands; SQLite handles this cleanly |
 | Completion history | SQLite (`completion_log` table) | Append-only audit log; foundation for streak computation and future rewards |
+| Points ledger | SQLite (`points_ledger` table) | Append-only; a balance is `SUM(delta)`, never stored. See [Points ledger](#points-ledger) |
 | Avatar files | `<config>/www/lucarne/avatars/` | Binary files stay off the database; path reference in member data |
+
+### Points ledger
+
+Points are earned and revoked in the completion listener, on the same transitions that write
+`completion_log`, so a tick from any surface counts. Every write runs through
+`LucarneFamilyStore._async_rewards_write` under `rewards_lock`, which is never held together
+with a task uid lock. Claims reserve points in the same transaction that checks every
+contributor's balance, and the streak check pays bonuses idempotently through
+`ux_ledger_idem`. The rules are in [Concepts](../features/rewards/README.md#concepts).
+
+The listener diffs each state change synchronously and queues one handler per list, in
+observation order. The diff also captures each transition's `task_metadata` row from the
+store's write-through cache (`get_task_metadata_cached`), and the handler earns, revokes and
+attributes from that capture alone. The cache flips after the SQLite write commits, so a tick
+observed during an in-flight edit earns under the old values — it happened first — and a
+write that fails or rolls back never reaches it. Nothing that mutates metadata waits for the
+queue: `update_task_metadata`, `delete_task` and the daily reset's sweep and rotation advance
+run straight through, and the reset flips a rotating task before it advances the owner, so the
+reset row captures the completer. A member renamed while a handler waits is resolved through
+the cache by uid (`resolve_captured_slug`), for the log row and the earn alike, each under
+`rewards_lock`, which the rename holds across its migration and member save; a removed member
+stays uncredited.
+
+Drains remain where a read must see queued writes: `evaluate_all_streaks` before it counts
+routines, `get_rewards` before taking `rewards_lock` (so its snapshot never sits mid-queue),
+and unload before closing the store. An options update starts the replacement listener with
+the old one as its `predecessor`, whose queue every new handler waits out.
 
 ### The todo entity owns existence; `task_metadata` is enrichment
 
@@ -597,16 +625,12 @@ Daily reset fires
     └── (rotating items are NOT counted in the routine reset total)
 ```
 
-Because `completion_listener._on_state_changed` dispatches the handler via `hass.async_create_task`
-(an async task), the handler runs after `reset_logic` has completed all its awaits — including the
-`async_update_task_metadata(current_owner=nxt)` call. A naive "flip before advance" ordering would
-still attribute the reset row to `nxt` (the wrong person).
-
-The actual mechanism is a **stash dict** in `hass.data[_RESET_ROTATING_PREV_KEY]`: `reset_logic`
-writes `{uid: prev}` into the stash before flipping the item. When the listener runs and detects a
-rotating reset row, it pops from the stash (using `prev`) instead of reading `current_owner` from
-the already-advanced metadata. This is the same pattern as `_RESET_PENDING_KEY` (the dict that
-tells the listener to log `action="reset"` instead of `action="undone"`).
+`completion_listener._on_state_changed` dispatches its handler via `hass.async_create_task`, so
+the handler runs after `reset_logic`'s `async_update_task_metadata(current_owner=nxt)` call. The
+reset row still names the completer because `reset_logic` flips the item *before* it advances the
+owner, and the listener captures the metadata — `current_owner` included — synchronously when it
+observes the flip (see [Points ledger](#points-ledger)). `_RESET_PENDING_KEY` is what tells the
+listener to log `action="reset"` instead of `action="undone"`.
 
 **Streak exclusion**
 

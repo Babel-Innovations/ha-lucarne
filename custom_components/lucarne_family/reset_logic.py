@@ -7,7 +7,7 @@ from homeassistant.components.todo import TodoItem
 from homeassistant.components.todo.const import DATA_COMPONENT, TodoItemStatus
 from homeassistant.core import HomeAssistant
 
-from .completion_listener import _RESET_PENDING_KEY, _RESET_ROTATING_PREV_KEY
+from .completion_listener import _RESET_PENDING_KEY
 from .const import EVENT_ROTATION_ADVANCED, HOUSEHOLD_ENTITY_ID, HOUSEHOLD_SLUG
 from .reconcile import async_reconcile_task_metadata
 from .rotation import next_owner, parse_owners, sanitize_owners, serialize_owners
@@ -39,6 +39,8 @@ async def async_perform_daily_reset(hass: HomeAssistant, store: LucarneFamilySto
     mechanism: each routine UID is added to hass.data[_RESET_PENDING_KEY] before
     async_update_todo_item is called, so the listener classifies the resulting
     COMPLETED→NEEDS_ACTION state change as action="reset" (not "undone").
+    A completion still queued needs no wait here: the listener captured its
+    metadata, rotating owner included, when it observed it (#166).
     """
     members = store.get_members()
     total_reset = 0
@@ -82,6 +84,14 @@ async def async_perform_daily_reset(hass: HomeAssistant, store: LucarneFamilySto
             metadata = await store.async_get_task_metadata(item_uid)
             if metadata is None:
                 continue
+            # The snapshot predates this loop's awaits: an item unticked or edited
+            # meanwhile must be neither swept nor overwritten with stale fields.
+            live = next(
+                (i for i in entity.todo_items or [] if i.uid == item_uid), None
+            )
+            if live is None or live.status != TodoItemStatus.COMPLETED:
+                continue
+            item = live
             item_type = metadata.get("type")
 
             if item_type == "routine":
@@ -125,12 +135,8 @@ async def async_perform_daily_reset(hass: HomeAssistant, store: LucarneFamilySto
                 prev = metadata.get("current_owner", "")
                 # owners is non-empty (guarded above), so next_owner cannot return None.
                 nxt = next_owner(owners, prev, known_slugs) or owners[0]
-                # Stash prev for the async completion_listener to attribute the
-                # reset log row to the person who completed the task. The listener
-                # runs via hass.async_create_task, so by the time it reads metadata
-                # current_owner will already be advanced to nxt in the DB — the
-                # stash lets it read the pre-advance value without a race.
-                hass.data.setdefault(_RESET_ROTATING_PREV_KEY, {})[item_uid] = prev
+                # Flip before the advance below: the listener captures the owner
+                # when it observes the flip, and the reset row must name prev.
                 reset_pending.add(item_uid)
                 try:
                     await entity.async_update_todo_item(
