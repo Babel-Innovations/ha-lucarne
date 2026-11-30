@@ -103,10 +103,13 @@ pytest tests/python/   # coverage on by default (addopts); fails under statement
 Coverage is wired into pytest `addopts`, so a bare `pytest` reports it and
 enforces `fail_under = 86` (statement coverage) from `[tool.coverage.report]`.
 
-pytest requires `pytest-homeassistant-custom-component`. Install dev deps:
+pytest requires `pytest-homeassistant-custom-component`. Every worktree gets its own `.venv`
+on a uv-managed Python: `WT_SETUP` in `.worktree.conf` builds it, and a worktree made any
+other way builds it by hand:
 ```bash
-pip install -e ".[dev]"
+( . ./.worktree.conf; eval "$WT_SETUP" )
 ```
+Run the Python tools as `.venv/bin/pytest`, `.venv/bin/ruff` and `.venv/bin/mypy`.
 
 ### Both (baseline gate before any commit)
 
