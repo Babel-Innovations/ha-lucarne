@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.8.0 — 2026-11-29
+
+**Features:**
+-  points, rewards and parent-approved claims (fixes #32)
+
+**Fixes:**
+-  stop the non-admin subscription flood and unbreak member removal
+
+
 ## v1.7.0 — 2026-10-15
 
 **Features:**
