@@ -257,7 +257,7 @@ describe('entitySupportsDelete', () => {
     // Cast through unknown to allow non-number values (e.g. 'yes') in negative test cases.
     base.states[entityId] = {
       attributes: { supported_features: supportedFeatures },
-    } as unknown as import('home-assistant-js-websocket').HassEntity;
+    } as unknown as import('home-assistant-js-websocket').HassEntityState;
     return base as unknown as HomeAssistant;
   }
 
