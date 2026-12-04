@@ -1,6 +1,6 @@
-import type { Connection, Context, HassEntities, HassServiceTarget } from 'home-assistant-js-websocket';
+import type { Connection, Context, HassEntityStates, HassServiceTarget } from 'home-assistant-js-websocket';
 
-export type { HassEntity } from 'home-assistant-js-websocket';
+export type { HassEntityState } from 'home-assistant-js-websocket';
 
 /** Result of `hass.callService` when called with the `returnResponse` flag. */
 export interface ServiceCallResponse<T = unknown> {
@@ -28,7 +28,7 @@ export interface ServiceCallResponse<T = unknown> {
  * used to cast around it.
  */
 export interface HomeAssistant {
-  states: HassEntities;
+  states: HassEntityStates;
   connection: Connection;
   callApi: <T>(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
