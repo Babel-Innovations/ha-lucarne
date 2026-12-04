@@ -1,5 +1,5 @@
 /** TypeScript declarations for ha-mock.mjs */
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 
 export interface FakeHassCalls {
   subscribeMessage: Array<{ callback: Function; payload: unknown }>;
@@ -12,7 +12,7 @@ export interface FakeHassCalls {
 }
 
 export interface FakeHass {
-  states: Record<string, HassEntity>;
+  states: Record<string, HassEntityState>;
   connection: {
     subscribeMessage(callback: Function, payload: unknown): Promise<() => void>;
     sendMessagePromise(payload: unknown): Promise<unknown>;

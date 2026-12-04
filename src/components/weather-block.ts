@@ -4,7 +4,7 @@ import { lucarneStyles } from '../shared/design-tokens.js';
 import { weatherConditionIcon, weatherConditionColor } from '../shared/icons.js';
 import { STRINGS } from '../shared/strings.js';
 import { dressingTip } from './dressing-tip.js';
-import type { HassEntity, WeatherForecast } from '../shared/types.js';
+import type { HassEntityState, WeatherForecast } from '../shared/types.js';
 
 @customElement('lucarne-weather-block')
 export class LucarneWeatherBlock extends LitElement {
@@ -77,7 +77,7 @@ export class LucarneWeatherBlock extends LitElement {
     `,
   ];
 
-  @property({ attribute: false }) weatherEntity?: HassEntity;
+  @property({ attribute: false }) weatherEntity?: HassEntityState;
   @property({ type: Array }) forecast: WeatherForecast[] = [];
 
   render() {
