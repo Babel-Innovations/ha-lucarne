@@ -33,6 +33,17 @@ jobs:
 
       - run: npm run build
 
+      # HACS ships the committed bundle and never builds, so a PR that changes
+      # card sources or dependencies without rebuilding would ship stale cards.
+      - name: Committed bundle matches a fresh build
+        run: |
+          changed=$(git status --porcelain -- custom_components/lucarne_family/frontend/)
+          if [ -n "$changed" ]; then
+            echo "::error::Committed bundle is stale; run npm run build and commit the result."
+            echo "$changed"
+            exit 1
+          fi
+
       # test:coverage re-runs the guard, now against freshly emitted output, so a
       # PR that raised or removed `build.target` without rebuilding still fails.
       # Don't move this above the build step.

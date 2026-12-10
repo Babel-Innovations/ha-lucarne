@@ -263,8 +263,8 @@ Single HACS item — `integration` category only. The cards ride along inside th
   disk, so CI runs it twice: once before `npm run build` (the committed bytes HACS ships) and again
   inside `test:coverage` after it (proof the pin holds in fresh output). `create-release.sh` re-runs
   it after its own build. Don't drop either CI step or move `test:coverage` above the build.
-  Note it proves the committed bundle *parses*, not that it is *current* — rebuilding after card
-  source changes is still on you. es2020 is a chosen floor, not a tool limit — Vite 8 (Rolldown) builds lower targets
+  Note it proves the committed bundle *parses*, not that it is *current* — a separate CI step
+  after the build fails the PR if `frontend/` differs from a fresh build. es2020 is a chosen floor, not a tool limit — Vite 8 (Rolldown) builds lower targets
   fine, it just buys nothing below Chromium 85. Runtime APIs newer than the floor still need a
   `typeof` guard — syntax lowering does not polyfill them.
 - **NEVER register the card bundle as an `extra_module_url`. This is the #101 fix.**
