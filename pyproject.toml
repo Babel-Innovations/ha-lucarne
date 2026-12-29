@@ -26,10 +26,14 @@ dev = [
     # with no diff to review, which is exactly how PR #96 went wrong.
     # To bump: pick the new phccc, read the HA version it pins, then copy that
     # HA's local_todo ical pin here.
+    # habluetooth moves with them too: copy that HA's package_constraints.txt pin.
+    # pip ignores HA's constraints, so habluetooth floats, and phccc's autouse
+    # fixture patches habluetooth.util.recover_adapter, which 10.x removed.
     "pytest-homeassistant-custom-component==0.13.375",
-    "ruff>=0.17.6",
-    "mypy>=2.4.1",
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
     "ical==14.3.0",
+    "habluetooth==7.1.2",
 ]
 
 [tool.setuptools.packages.find]

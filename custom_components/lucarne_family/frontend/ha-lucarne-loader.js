@@ -4,83 +4,79 @@ var e = [
 	"lucarne-calendar-card",
 	"lucarne-chores-card",
 	"lucarne-rewards-admin-card"
-], t = "https://github.com/Babel-Innovations/ha-lucarne/issues/101", n = [3e3, 1e4], r = 25;
-function i(e, t = "./ha-lucarne.js") {
-	let n = e.split("?")[1];
-	return n ? `${t}?${n}` : t;
-}
-function a(e) {
+], t = [3e3, 1e4];
+function n(e) {
 	try {
 		return e instanceof Error ? e.stack || `${e.name}: ${e.message}` : String(e);
 	} catch {
 		return "Lucarne bundle failed to load (the error could not be described)";
 	}
 }
-function o(e, n, r) {
+function r(e, t, n) {
+	let r = e.ownerDocument.createElement("div");
+	r.setAttribute("style", "box-sizing:border-box;padding:16px;border-radius:12px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border:2px solid var(--error-color,#db4437);font-size:14px;line-height:1.4;");
 	let i = e.ownerDocument.createElement("div");
-	i.setAttribute("style", "box-sizing:border-box;padding:16px;border-radius:12px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border:2px solid var(--error-color,#db4437);font-size:14px;line-height:1.4;");
-	let a = e.ownerDocument.createElement("div");
-	a.setAttribute("style", "font-weight:700;margin-bottom:8px;color:var(--error-color,#db4437)"), a.textContent = `Lucarne could not load (${n})`;
-	let o = e.ownerDocument.createElement("pre");
-	o.setAttribute("style", "margin:0 0 8px;white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:220px;overflow:auto;"), o.textContent = r;
-	let s = e.ownerDocument.createElement("div");
-	s.setAttribute("style", "font-size:12px;opacity:0.8"), s.textContent = `Please report this text at ${t}`, i.appendChild(a), i.appendChild(o), i.appendChild(s), e.appendChild(i);
+	i.setAttribute("style", "font-weight:700;margin-bottom:8px;color:var(--error-color,#db4437)"), i.textContent = `Lucarne could not load (${t})`;
+	let a = e.ownerDocument.createElement("pre");
+	a.setAttribute("style", "margin:0 0 8px;white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:220px;overflow:auto;"), a.textContent = n;
+	let o = e.ownerDocument.createElement("div");
+	o.setAttribute("style", "font-size:12px;opacity:0.8"), o.textContent = "Please report this text at https://github.com/Babel-Innovations/ha-lucarne/issues/101", r.appendChild(i), r.appendChild(a), r.appendChild(o), e.appendChild(r);
 }
-function s(t, n, r = e) {
-	let i = [];
-	for (let e of r) {
+function i(t, n, i = e) {
+	let a = [];
+	for (let e of i) {
 		if (n.get(e)) continue;
-		let r = class extends HTMLElement {
+		let i = class extends HTMLElement {
 			setConfig() {}
 			getCardSize() {
 				return 3;
 			}
 			connectedCallback() {
-				this.shadowRoot || o(this.attachShadow({ mode: "open" }), e, t);
+				this.shadowRoot || r(this.attachShadow({ mode: "open" }), e, t);
 			}
 		};
 		try {
-			n.define(e, r), i.push(e);
+			n.define(e, i), a.push(e);
 		} catch {}
 	}
-	return i;
+	return a;
 }
-function c(e, t, n) {
-	if (n > r) return t;
-	let i;
+function a(e, t, n) {
+	if (n > 25) return t;
+	let r;
 	try {
-		i = e.querySelectorAll("*");
+		r = e.querySelectorAll("*");
 	} catch {
 		return t;
 	}
-	for (let e of Array.from(i)) e.tagName.toLowerCase() === "hui-error-card" && t.push(e), e.shadowRoot && c(e.shadowRoot, t, n + 1);
+	for (let e of Array.from(r)) e.tagName.toLowerCase() === "hui-error-card" && t.push(e), e.shadowRoot && a(e.shadowRoot, t, n + 1);
 	return t;
 }
-function l(e) {
-	let t = e, n = t._config ?? t.config;
-	return (n == null ? void 0 : n.error) ?? (n == null ? void 0 : n.message) ?? e.textContent ?? "";
+function o(e) {
+	let t = e._config ?? e.config;
+	return (t == null ? void 0 : t.error) ?? (t == null ? void 0 : t.message) ?? e.textContent ?? "";
 }
-function u(e) {
+function s(e) {
 	return e.indexOf("Custom element") !== -1 && e.indexOf("exist") !== -1;
 }
-function d(t, n, r = e) {
+function c(t, n, r = e) {
 	let i = 0;
-	for (let e of c(t, [], 0)) {
-		let t = l(e);
-		u(t) && r.some((e) => t.includes(e) && n.get(e)) && (e.dispatchEvent(new CustomEvent("ll-rebuild", {
+	for (let e of a(t, [], 0)) {
+		let t = o(e);
+		s(t) && r.some((e) => t.includes(e) && n.get(e)) && (e.dispatchEvent(new CustomEvent("ll-rebuild", {
 			bubbles: !0,
 			composed: !0
 		})), i += 1);
 	}
 	return i;
 }
-var f = "home-assistant", p = 50;
-function m(e, t = {}) {
-	let n = t.now ?? (() => Date.now()), r = t.timeoutMs ?? 2e4, i = t.pollMs ?? p;
+var l = "home-assistant";
+function u(e, t = {}) {
+	let n = t.now ?? (() => Date.now()), r = t.timeoutMs ?? 2e4, i = t.pollMs ?? 50;
 	return new Promise((t) => {
 		try {
 			let a = e.customElements;
-			if (a != null && a.get(f)) {
+			if (a != null && a.get(l)) {
 				t("already-swapped");
 				return;
 			}
@@ -89,7 +85,7 @@ function m(e, t = {}) {
 			let s = () => {
 				try {
 					let c = e.customElements;
-					if (c !== a || c != null && c.get(f)) {
+					if (c !== a || c != null && c.get(l)) {
 						t(c === a ? "already-swapped" : "swapped");
 						return;
 					}
@@ -108,65 +104,65 @@ function m(e, t = {}) {
 		}
 	});
 }
-function h(t) {
+function d(t, n) {
 	try {
-		return e.filter((e) => t.customElements.get(e));
-	} catch {
-		return [];
-	}
-}
-function g(e, t) {
-	try {
-		e.healed = (e.healed ?? 0) + d(t.document, t.customElements);
+		t.healed = (t.healed ?? 0) + c(n.document, n.customElements);
 	} catch {}
-	e.registered = h(t);
+	t.registered = function(t) {
+		try {
+			return e.filter((e) => t.customElements.get(e));
+		} catch {
+			return [];
+		}
+	}(n);
 }
-function _(e, t) {
-	g(e, t);
-	try {
-		for (let r of n) t.setTimeout(() => g(e, t), r);
-	} catch {}
-}
-async function v(e) {
-	let { importBundle: t, win: n } = e, r = e.now ?? (() => Date.now()), i = {
+// src/loader.ts
+var f = function(e, t = "./ha-lucarne.js") {
+	let n = e.split("?")[1];
+	return n ? `${t}?${n}` : t;
+}(import.meta.url);
+// @vite-ignore: the specifier carries the ?v=<version>.<digest> cache-buster and
+(async function(e) {
+	let { importBundle: r, win: a } = e, o = e.now ?? (() => Date.now()), s = {
 		stage: "loading",
 		startedAt: 0,
 		marks: []
 	};
 	try {
-		var o;
-		i.startedAt = r();
-		let e = n;
-		i.marks = ((o = e.__lucarneBoot) == null ? void 0 : o.marks) ?? [], e.__lucarneBoot = i;
+		var c;
+		s.startedAt = o();
+		let e = a;
+		s.marks = ((c = e.__lucarneBoot) == null ? void 0 : c.marks) ?? [], e.__lucarneBoot = s;
 	} catch {}
 	try {
-		i.stage = "waiting-for-registry", i.registryWait = await m(n, { now: e.now });
+		s.stage = "waiting-for-registry", s.registryWait = await u(a, { now: e.now });
 	} catch {
-		i.registryWait = "error";
+		s.registryWait = "error";
 	}
 	try {
-		i.registryWaitedMs = r() - i.startedAt;
+		s.registryWaitedMs = o() - s.startedAt;
 	} catch {}
 	try {
-		i.stage = "importing", await t(), i.stage = "loaded";
+		s.stage = "importing", await r(), s.stage = "loaded";
 	} catch (e) {
-		i.stage = "failed", i.error = a(e);
+		s.stage = "failed", s.error = n(e);
 		try {
-			i.fallbacks = s(i.error, n.customElements);
+			s.fallbacks = i(s.error, a.customElements);
 		} catch {}
 	}
 	try {
-		i.finishedAt = r();
+		s.finishedAt = o();
 	} catch {}
-	return _(i, n), i;
-}
-// src/loader.ts
-var y = i(import.meta.url);
-// @vite-ignore: the specifier carries the ?v=<version>.<digest> cache-buster and
-v({
+	return function(e, n) {
+		d(e, n);
+		try {
+			for (let r of t) n.setTimeout(() => d(e, n), r);
+		} catch {}
+	}(s, a), s;
+})({
 	importBundle: () => import(
 		/* @vite-ignore */
-		y
+		f
 ),
 	win: window
 });
