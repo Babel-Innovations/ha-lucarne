@@ -14,7 +14,7 @@
     "test:coverage": "TZ=America/Los_Angeles node --import tsx --import ./tests/setup/dom-globals.mjs --experimental-test-coverage --test-coverage-exclude='tests/**' --test-coverage-lines=88 --test-coverage-branches=80 --test-coverage-functions=73 --test 'tests/**/*.test.ts'"
   },
   "dependencies": {
-    "cropperjs": "^1.7.0",
+    "cropperjs": "^1.7.1",
     "home-assistant-js-websocket": "^9.11.0",
     "lit": "^3.0.0"
   },
